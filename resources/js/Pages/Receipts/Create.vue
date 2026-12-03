@@ -29,10 +29,17 @@ interface BusinessProfile {
     phone?: string | null;
 }
 
+interface AppointmentSummary {
+    service_description: string;
+    service_at?: string | null;
+    technical_notes?: string | null;
+}
+
 const props = defineProps<{
     transaction: Transaction;
     client?: Client | null;
     businessProfile?: BusinessProfile | null;
+    appointmentSummary?: AppointmentSummary | null;
 }>();
 
 const form = useForm({
@@ -46,6 +53,11 @@ const form = useForm({
 const formatDateOnly = (iso: string) => {
     const [y, m, d] = iso.slice(0, 10).split('-');
     return `${d}/${m}/${y}`;
+};
+
+const formatDateTime = (iso: string) => {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('pt-BR');
 };
 
 const submit = () => {
@@ -162,6 +174,31 @@ const formatCurrency = (cents: number): string => {
                                 <option value="other">Outro</option>
                             </select>
                             <InputError class="mt-2" :message="form.errors.payment_method" />
+                        </div>
+                    </div>
+
+                    <!-- Resumo do Atendimento vinculado -->
+                    <div
+                        v-if="appointmentSummary"
+                        class="p-4 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 space-y-2 text-sm"
+                    >
+                        <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                            Resumo do Atendimento (será incluído no recibo)
+                        </div>
+                        <div>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Serviço Prestado:</span>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">
+                                {{ appointmentSummary.service_description }}
+                            </p>
+                        </div>
+                        <div v-if="appointmentSummary.service_at" class="text-xs text-gray-500 dark:text-gray-400">
+                            Data do Atendimento: <strong class="text-gray-700 dark:text-gray-200">{{ formatDateTime(appointmentSummary.service_at) }}</strong>
+                        </div>
+                        <div v-if="appointmentSummary.technical_notes" class="pt-1.5 border-t border-indigo-100 dark:border-indigo-900/60">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Notas / Observações:</span>
+                            <p class="text-xs text-gray-700 dark:text-gray-200 whitespace-pre-line mt-0.5">
+                                {{ appointmentSummary.technical_notes }}
+                            </p>
                         </div>
                     </div>
 

@@ -75,6 +75,24 @@
         </div>
 
         <p><strong>Referente a:</strong> {{ $receipt->description }}</p>
+
+        @php($appointment = $receipt->resolveAppointment())
+        @if($appointment)
+            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 15px; margin: 15px 0;">
+                <div style="font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase; margin-bottom: 6px;">Resumo do Atendimento</div>
+                <p style="margin: 0 0 4px;"><strong>Serviço Prestado:</strong> {{ $appointment->service_description }}</p>
+                @if($appointment->service_at)
+                    <p style="margin: 0 0 4px;"><strong>Data do Atendimento:</strong> {{ $appointment->service_at->format('d/m/Y H:i') }}</p>
+                @endif
+                @if(!empty($appointment->technical_notes))
+                    <p style="margin: 6px 0 0; padding-top: 6px; border-top: 1px solid #e2e8f0;">
+                        <strong>Notas / Observações:</strong><br>
+                        {!! nl2br(e($appointment->technical_notes)) !!}
+                    </p>
+                @endif
+            </div>
+        @endif
+
         <p><strong>Forma de Pagamento:</strong> {{ strtoupper($receipt->payment_method) }}</p>
 
         <p style="margin-top: 25px;">

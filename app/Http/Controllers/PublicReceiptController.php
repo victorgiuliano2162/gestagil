@@ -20,6 +20,7 @@ class PublicReceiptController extends Controller
         return Inertia::render('Public/ReceiptVerification', [
             'receipt' => $receipt,
             'pdfUrl' => url("/r/{$code}/pdf"),
+            'appointmentSummary' => $receipt->appointmentSummary(),
         ]);
     }
 
@@ -30,7 +31,7 @@ class PublicReceiptController extends Controller
             ->firstOrFail();
 
         $pdf = $pdfService->render($receipt);
-        $filename = 'recibo-' . str_replace('/', '-', $receipt->formatted_number) . '.pdf';
+        $filename = 'recibo-'.str_replace('/', '-', $receipt->formatted_number).'.pdf';
 
         if ($request->input('disposition') === 'attachment') {
             return $pdf->download($filename);

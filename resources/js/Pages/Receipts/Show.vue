@@ -48,9 +48,16 @@ interface Receipt {
     client?: Client | null;
 }
 
+interface AppointmentSummary {
+    service_description: string;
+    service_at?: string | null;
+    technical_notes?: string | null;
+}
+
 const props = defineProps<{
     receipt: Receipt;
     publicUrl: string;
+    appointmentSummary?: AppointmentSummary | null;
 }>();
 
 const showCancelModal = ref(false);
@@ -281,6 +288,34 @@ const formatDate = (dateStr: string): string => {
                         <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-line leading-relaxed">
                             {{ receipt.description }}
                         </p>
+                    </div>
+
+                    <!-- Resumo do Atendimento -->
+                    <div
+                        v-if="appointmentSummary"
+                        class="space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4"
+                    >
+                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Resumo do Atendimento</h4>
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 p-4 space-y-2 text-sm">
+                            <div>
+                                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Serviço Prestado</span>
+                                <p class="font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+                                    {{ appointmentSummary.service_description }}
+                                </p>
+                            </div>
+                            <div v-if="appointmentSummary.service_at" class="text-xs text-gray-500 dark:text-gray-400">
+                                Data do Atendimento: <strong class="text-gray-700 dark:text-gray-200">{{ formatDate(appointmentSummary.service_at) }}</strong>
+                            </div>
+                            <div
+                                v-if="appointmentSummary.technical_notes"
+                                class="pt-2 border-t border-gray-200 dark:border-gray-700"
+                            >
+                                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Notas / Observações</span>
+                                <p class="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-line leading-relaxed mt-0.5">
+                                    {{ appointmentSummary.technical_notes }}
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Forma de Pagamento -->

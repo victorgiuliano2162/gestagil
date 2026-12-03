@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
 use App\Mail\ReceiptMail;
+use App\Models\Appointment;
 use App\Models\BusinessProfile;
 use App\Models\Client;
 use App\Models\Receipt;
@@ -446,5 +448,81 @@ test('custom receipt footer from business profile is saved in snapshot and rende
     $receipt = Receipt::where('transaction_id', $trans->id)->first();
     expect($receipt->issuer_snapshot['receipt_footer'])->toBe('Obrigado pela preferência! Garantia de 90 dias.');
 
+    $this->actingAs($user)->get(route('receipts.pdf', $receipt))->assertOk();
+});
+
+test('receipt includes appointment summary with service and technical notes in views and pdf', function () {
+    $user = User::factory()->withBusinessProfile()->create();
+    $otherUser = User::factory()->create();
+
+    $client = Client::create([
+        'user_id' => $user->id,
+        'name' => 'Maria Clara',
+    ]);
+
+    $appointment = Appointment::create([
+        'user_id' => $user->id,
+        'client_id' => $client->id,
+        'service_description' => 'Revisão elétrica completa e troca de alternador',
+        'service_at' => now()->setTime(14, 30),
+        'status' => AppointmentStatus::Completed,
+        'technical_notes' => 'Alternador substituído por peça nova com garantia de 6 meses. Bateria testada em 12.7V.',
+        'expected_amount_cents' => 45000,
+        'completed_at' => now(),
+    ]);
+
+    $transaction = Transaction::create([
+        'user_id' => $user->id,
+        'client_id' => $client->id,
+        'appointment_id' => $appointment->id,
+        'type' => 'income',
+        'amount_cents' => 45000,
+        'occurred_on' => now()->toDateString(),
+        'description' => 'Recebimento: Revisão elétrica completa e troca de alternador',
+        'payment_method' => PaymentMethod::Pix,
+    ]);
+
+    $this->actingAs($user)->post(route('receipts.store'), [
+        'transaction_id' => $transaction->id,
+        'payer_name' => 'Maria Clara',
+        'description' => 'Recebimento de serviço elétrico',
+        'payment_method' => 'pix',
+    ])->assertRedirect();
+
+    $receipt = Receipt::where('transaction_id', $transaction->id)->firstOrFail();
+
+    // Authenticated view includes appointmentSummary
+    $this->actingAs($user)
+        ->get(route('receipts.show', $receipt))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Receipts/Show')
+            ->where('appointmentSummary.service_description', 'Revisão elétrica completa e troca de alternador')
+            ->where('appointmentSummary.technical_notes', 'Alternador substituído por peça nova com garantia de 6 meses. Bateria testada em 12.7V.')
+        );
+
+    // Public verification includes appointmentSummary even when another user is authenticated
+    $this->actingAs($otherUser)
+        ->get(route('receipts.public.show', $receipt->code))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Public/ReceiptVerification')
+            ->where('appointmentSummary.service_description', 'Revisão elétrica completa e troca de alternador')
+            ->where('appointmentSummary.technical_notes', 'Alternador substituído por peça nova com garantia de 6 meses. Bateria testada em 12.7V.')
+        );
+
+    // PDF Blade view contains the appointment summary, service and notes
+    $html = view('pdf.receipt', [
+        'receipt' => $receipt,
+        'logoBase64' => null,
+        'appointment' => $receipt->resolveAppointment(),
+    ])->render();
+
+    expect($html)
+        ->toContain('Resumo do Atendimento')
+        ->toContain('Revisão elétrica completa e troca de alternador')
+        ->toContain('Alternador substituído por peça nova com garantia de 6 meses. Bateria testada em 12.7V.');
+
+    // PDF binary renders cleanly
     $this->actingAs($user)->get(route('receipts.pdf', $receipt))->assertOk();
 });

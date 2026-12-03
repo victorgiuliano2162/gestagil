@@ -56,7 +56,7 @@ class ReceiptController extends Controller
         $transactionId = $request->integer('transaction_id');
 
         $transaction = Transaction::where('user_id', $user->id)
-            ->with('client')
+            ->with(['client', 'appointment'])
             ->findOrFail($transactionId);
 
         if ($transaction->type !== 'income') {
@@ -85,6 +85,11 @@ class ReceiptController extends Controller
             'transaction' => $transaction,
             'client' => $transaction->client,
             'businessProfile' => $businessProfile,
+            'appointmentSummary' => $transaction->appointment ? [
+                'service_description' => $transaction->appointment->service_description,
+                'service_at' => $transaction->appointment->service_at?->toIso8601String(),
+                'technical_notes' => $transaction->appointment->technical_notes,
+            ] : null,
         ]);
     }
 
@@ -192,11 +197,12 @@ class ReceiptController extends Controller
 
     public function show(Receipt $receipt): Response
     {
-        $receipt->load(['transaction', 'client']);
+        $receipt->load(['transaction.appointment', 'client']);
 
         return Inertia::render('Receipts/Show', [
             'receipt' => $receipt,
             'publicUrl' => url('/r/'.$receipt->code),
+            'appointmentSummary' => $receipt->appointmentSummary(),
         ]);
     }
 

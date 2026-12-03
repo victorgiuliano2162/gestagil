@@ -159,6 +159,22 @@
             color: #4b5563;
         }
 
+        .summary-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-top: 6px;
+        }
+
+        .summary-notes {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+            color: #374151;
+            font-size: 12px;
+        }
+
         .footer {
             margin-top: 30px;
             padding-top: 15px;
@@ -276,12 +292,31 @@
             </table>
         </div>
 
+        @if(!empty($appointment))
         <div class="section">
-            <div class="section-title">Referente a / Descrição</div>
-            <div class="section-content">
-                {{ $receipt->description }}
+            <div class="section-title">Resumo do Atendimento</div>
+            <div class="summary-box">
+                <table class="details-table" style="margin-top: 0;">
+                    <tr>
+                        <td class="details-label">Serviço Prestado:</td>
+                        <td><strong>{{ $appointment->service_description }}</strong></td>
+                    </tr>
+                    @if($appointment->service_at)
+                    <tr>
+                        <td class="details-label">Data do Atendimento:</td>
+                        <td>{{ $appointment->service_at->format('d/m/Y H:i') }}</td>
+                    </tr>
+                    @endif
+                </table>
+                @if(!empty($appointment->technical_notes))
+                    <div class="summary-notes">
+                        <strong>Notas / Observações:</strong><br>
+                        {!! nl2br(e($appointment->technical_notes)) !!}
+                    </div>
+                @endif
             </div>
         </div>
+        @endif
 
         <div class="section">
             <div class="section-title">Informações de Pagamento</div>

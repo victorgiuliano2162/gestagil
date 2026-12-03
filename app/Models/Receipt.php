@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\UserScope;
 use App\Support\AmountInWords;
 use App\Traits\BelongsToUser;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Receipt extends Model
 {
-    use HasFactory, BelongsToUser;
+    use BelongsToUser, HasFactory;
 
     protected $fillable = [
         'user_id',
@@ -60,7 +61,7 @@ class Receipt extends Model
     protected function formattedAmount(): Attribute
     {
         return Attribute::make(
-            get: fn () => 'R$ ' . number_format($this->amount_cents / 100, 2, ',', '.')
+            get: fn () => 'R$ '.number_format($this->amount_cents / 100, 2, ',', '.')
         );
     }
 
@@ -78,11 +79,50 @@ class Receipt extends Model
 
     public function transaction(): BelongsTo
     {
-        return $this->belongsTo(Transaction::class);
+        return $this->belongsTo(Transaction::class)->withTrashed();
     }
 
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class)->withTrashed();
+    }
+
+    public function resolveAppointment(): ?Appointment
+    {
+        $transaction = $this->relationLoaded('transaction')
+            ? $this->transaction
+            : $this->transaction()
+                ->withoutGlobalScope(UserScope::class)
+                ->withTrashed()
+                ->first();
+
+        if (! $transaction || ! $transaction->appointment_id) {
+            return null;
+        }
+
+        return $transaction->relationLoaded('appointment')
+            ? $transaction->appointment
+            : $transaction->appointment()
+                ->withoutGlobalScope(UserScope::class)
+                ->withTrashed()
+                ->first();
+    }
+
+    /**
+     * @return array{service_description: string, service_at: string|null, technical_notes: string|null}|null
+     */
+    public function appointmentSummary(): ?array
+    {
+        $appointment = $this->resolveAppointment();
+
+        if (! $appointment) {
+            return null;
+        }
+
+        return [
+            'service_description' => $appointment->service_description,
+            'service_at' => $appointment->service_at?->toIso8601String(),
+            'technical_notes' => $appointment->technical_notes,
+        ];
     }
 }

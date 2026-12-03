@@ -17,12 +17,13 @@ class ReceiptPdfService
         if ($logoPath && Storage::disk('local')->exists($logoPath)) {
             $mimeType = Storage::disk('local')->mimeType($logoPath) ?: 'image/png';
             $content = Storage::disk('local')->get($logoPath);
-            $logoBase64 = 'data:' . $mimeType . ';base64,' . base64_encode($content);
+            $logoBase64 = 'data:'.$mimeType.';base64,'.base64_encode($content);
         }
 
         return Pdf::loadView('pdf.receipt', [
             'receipt' => $receipt,
             'logoBase64' => $logoBase64,
+            'appointment' => $receipt->resolveAppointment(),
         ])->setPaper('a4', 'portrait');
     }
 }

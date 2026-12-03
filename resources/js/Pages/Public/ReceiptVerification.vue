@@ -28,9 +28,16 @@ interface Receipt {
     cancel_reason?: string | null;
 }
 
+interface AppointmentSummary {
+    service_description: string;
+    service_at?: string | null;
+    technical_notes?: string | null;
+}
+
 defineProps<{
     receipt: Receipt;
     pdfUrl: string;
+    appointmentSummary?: AppointmentSummary | null;
 }>();
 
 const formatDate = (dateStr: string): string => {
@@ -140,6 +147,32 @@ const formatDate = (dateStr: string): string => {
                     <p class="text-sm text-gray-800 dark:text-gray-100 mt-1 whitespace-pre-line leading-relaxed">
                         {{ receipt.description }}
                     </p>
+                </div>
+
+                <!-- Resumo do Atendimento -->
+                <div
+                    v-if="appointmentSummary"
+                    class="rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 p-4 space-y-2 text-sm"
+                >
+                    <span class="text-xs font-bold text-gray-400 uppercase">Resumo do Atendimento</span>
+                    <div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Serviço Prestado</div>
+                        <div class="font-semibold text-gray-900 dark:text-gray-100">
+                            {{ appointmentSummary.service_description }}
+                        </div>
+                    </div>
+                    <div v-if="appointmentSummary.service_at" class="text-xs text-gray-500 dark:text-gray-400">
+                        Data do Atendimento: <strong class="text-gray-700 dark:text-gray-200">{{ formatDate(appointmentSummary.service_at) }}</strong>
+                    </div>
+                    <div
+                        v-if="appointmentSummary.technical_notes"
+                        class="pt-2 border-t border-gray-200 dark:border-gray-700"
+                    >
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Notas / Observações</div>
+                        <p class="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-line leading-relaxed mt-0.5">
+                            {{ appointmentSummary.technical_notes }}
+                        </p>
+                    </div>
                 </div>
 
                 <!-- Chave de Autenticidade -->

@@ -190,7 +190,9 @@ Para aprofundar na engenharia e decisões do projeto, consulte a pasta [`docs/`]
 - [`04-backend-rotas.md`](docs/04-backend-rotas.md) — Rotas, controllers e camadas de serviço.
 - [`05-frontend-telas.md`](docs/05-frontend-telas.md) — Telas Vue, componentes e fluxos de UX.
 - [`06-infra-docker.md`](docs/06-infra-docker.md) — FrankenPHP, volumes e estratégia de deploy.
+- [`07-roadmap-execucao.md`](docs/07-roadmap-execucao.md) — Plano de execução por fases e sprints (Sprint 0 a Sprint 6), marcos e critérios de aceite.
 - [`11-backup-restore-estrategia.md`](docs/11-backup-restore-estrategia.md) — Estratégia de backup local e em nuvem, UUIDs e Double Check.
+- [`implementation-plan.md`](docs/implementation-plan.md) — Plano tático passo a passo para correção de lacunas e bugs críticos por ordem de dependência.
 
 ---
 
